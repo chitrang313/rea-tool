@@ -31,6 +31,7 @@ For example, exporting com.example.game creates `com.example.game.zip`.
 
 | Inside the ZIP | What it contains |
 | --- | --- |
+| Agent.md | Instructions for an AI agent to inspect the exported app with REA |
 | README.md | App version, engine, permissions, files and warnings |
 | report.json | The same information in a format scripts can read |
 | extras/splits/ | Base APK and installed splits, included by default |
@@ -38,6 +39,15 @@ For example, exporting com.example.game creates `com.example.game.zip`.
 | Assembly-CSharp.dll | The main managed assembly when detected in a Mono build |
 
 The split set is specific to the installed device. REA does not merge it into a universal APK or recover the original Unity project. If an IL2CPP file is missing, read the warning in the report. Certificate details are for inspection only. REA does not verify signatures.
+
+## Inspect the export with an AI agent
+
+Every new export includes `Agent.md` at the ZIP root. Unzip it, open the folder in an agent with [REA](https://rea.tools/get-started/) connected, and paste this prompt.
+
+```text
+Read Agent.md in this export and follow it. Use REA to inspect the app and trace how its systems work.
+Save Game-Inspection.md with evidence for each finding, separating verified behavior, inferences and unknowns.
+```
 
 ## Troubleshooting
 
