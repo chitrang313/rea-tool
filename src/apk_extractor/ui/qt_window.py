@@ -65,7 +65,7 @@ class Window(W.QWidget):
         self.preview.setTextFormat(Qt.TextFormat.PlainText)
         self.pkg.textChanged.connect(self.preview_path)
         self.folder.textChanged.connect(self.preview_path)
-        self.preview_path()
+        layout.addWidget(self.preview)
         self.toggle = self.btn("▸  Export options", self.expand)
         self.toggle.setFlat(True)
         self.summary = W.QLabel()
@@ -79,6 +79,7 @@ class Window(W.QWidget):
             self.opts[key] = opt
             inner.addWidget(opt)
             opt.toggled.connect(self.summarize)
+        self.preview_path()
         self.summarize()
         self.count = W.QLabel("0 files")
         self.row(inner, self.btn("Attach symbols or mapping…", self.attach), None, self.count,
