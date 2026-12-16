@@ -221,6 +221,35 @@ class ExportTests(unittest.TestCase):
             self.assertIn(b"00ffcc", z.read("README.md"))
             self.assertIn(b"83ab", z.read("README.md"))
 
+    def test_agent_guide_in_every_export(self):
+        template = Path(__file__).resolve().parents[1] / "src/apk_extractor/core/Agent.md"
+        expected = template.read_bytes()
+        for term in ("Ghidra on Windows", "Hopper on macOS", "Game-Inspection.md"):
+            self.assertIn(term, expected.decode("utf-8"))
+        for label, files, include_apks in [
+            ("split IL2CPP", None, True),
+            ("partial IL2CPP", {META: header()}, False),
+            ("Mono", {"assets/bin/Data/Managed/Assembly-CSharp.dll": b"mono"}, True),
+            ("report only", {"classes.dex": b"data"}, False),
+            ("embedded namesake", {"Agent.md": b"untrusted app data"}, True),
+        ]:
+            with self.subTest(label=label):
+                if files is not None:
+                    self.only(files)
+                path, _ = self.export(apks=include_apks, collision="overwrite")
+                with ZipFile(path) as z:
+                    self.assertEqual(z.namelist().count("Agent.md"), 1)
+                    self.assertEqual(z.read("Agent.md"), expected)
+                    self.assertIsNone(z.testzip())
+
+    def test_missing_guide_preserves_previous_export(self):
+        self.job.target.write_bytes(b"existing")
+        with patch.object(Path, "read_bytes", side_effect=FileNotFoundError("Agent.md")):
+            with self.assertRaisesRegex(UserError, "Restore Agent.md"):
+                self.export(collision="overwrite")
+        self.assertEqual(self.job.target.read_bytes(), b"existing")
+        self.assertEqual(list(self.out.iterdir()), [self.job.target])
+
     def test_opt_out_and_extras(self):
         attachment = self.root / "mapping.txt"
         attachment.write_text("test")
@@ -272,7 +301,7 @@ class ExportTests(unittest.TestCase):
         path, report = self.export(apks=False)
         self.assertEqual(report["backend"], "None detected")
         with ZipFile(path) as z:
-            self.assertEqual(set(z.namelist()), {"README.md", "report.json"})
+            self.assertEqual(set(z.namelist()), {"Agent.md", "README.md", "report.json"})
 
     def test_existing(self):
         self.job.target.write_bytes(b"keep")
