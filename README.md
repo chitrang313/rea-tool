@@ -1,17 +1,16 @@
 # REA — APK & IL2CPP Extractor
 
+| [**↓ Download for Windows**](https://github.com/chitrang313/rea-tool/releases/latest/download/REA.exe) | [**↓ Download for macOS**](https://github.com/chitrang313/rea-tool/releases/latest/download/REA.dmg) |
+| :---: | :---: |
+| Windows x64 · EXE | Apple silicon · DMG |
+
+[Latest version and release date](https://github.com/chitrang313/rea-tool/releases/latest) · [Previous releases](https://github.com/chitrang313/rea-tool/releases) · [SHA-256 checksums](https://github.com/chitrang313/rea-tool/releases/latest/download/SHA256SUMS.txt) · [Build status](https://github.com/chitrang313/rea-tool/actions/workflows/build.yml)
+
+Sign in with a GitHub account that has access to this private repository. On Windows, open **REA.exe**. On macOS, open **REA.dmg** and drag **REA.app** to Applications. The builds are unsigned and the Mac app is not notarized.
+
 REA exports an Android app installed on a USB-connected phone to a single ZIP on your computer. Use it to check which APK splits a device received, inspect a Unity build, or compare two versions using SHA-256 hashes.
 
 Use REA only with apps you own or have permission to inspect. Extraction runs locally. REA reads the installed APKs and leaves the app on your phone unchanged.
-
-## Download REA
-
-1. Open **Actions → Build REA** in this repository.
-2. Select a successful run for the main branch. Scroll down to **Artifacts**.
-3. Download and unzip **REA-Windows-x64** or **REA-macOS-arm64**.
-4. On Windows, run REA.exe. On an Apple silicon Mac, open REA.dmg and drag REA.app to Applications.
-
-These builds are unsigned and have no Apple notarization. Your operating system may prompt you or block launch. GitHub requires you to sign in to download build artifacts.
 
 ## Connect your phone
 
@@ -72,4 +71,8 @@ With your virtual environment active, run `python -m pytest -q` for the test sui
 
 Run `python build.py` on the target operating system to create `dist/REA.exe` on Windows or `dist/REA.dmg` on macOS.
 
-Every push to **main** starts two GitHub Actions jobs. Each job runs the tests, checks the Qt interface, builds the app and checks that it starts before uploading the artifact. Downloads are retained for 30 days, subject to repository settings. Use **Actions → Build REA → Run workflow** to rebuild manually.
+## Automatic releases
+
+Every push to **main** starts Windows and macOS builds. GitHub publishes a new patch release only after both platforms pass the tests, startup checks and packaging steps. Each release includes both downloads, SHA-256 checksums and a list of changes from Git commits.
+
+The buttons above always point to the latest published release. Older releases stay available for rollback. The intermediate Actions artifacts expire after 30 days. A manual rebuild of an already released commit does not create a duplicate release.
