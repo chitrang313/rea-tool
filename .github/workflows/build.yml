@@ -1,0 +1,57 @@
+name: Build REA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            runner: windows-latest
+            file: dist/REA.exe
+          - platform: macOS-arm64
+            runner: macos-15
+            file: dist/REA.dmg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q
+      - name: Check Qt startup
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -c "from apk_extractor.ui.qt_window import W, Window; app = W.QApplication([]); window = Window(); window.timer.stop(); window.show(); app.processEvents(); assert window.isVisible()"
+      - run: python build.py
+      - name: Verify Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath dist/REA.exe -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw 'REA startup failed' }
+      - name: Verify Mac app and disk image
+        if: runner.os == 'macOS'
+        run: |
+          dist/REA.app/Contents/MacOS/REA --self-test
+          hdiutil verify dist/REA.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: REA-${{ matrix.platform }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 30
