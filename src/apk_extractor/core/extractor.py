@@ -163,11 +163,26 @@ def _report_value(value):
     return value
 
 
+def write_agent_guide(archive):
+    """Always use the trusted template bundled with REA, never an APK entry."""
+    try:
+        guide = Path(__file__).with_name("Agent.md").read_bytes()
+        if not guide.decode("utf-8").strip():
+            raise ValueError("Agent.md is empty")
+    except (OSError, ValueError) as exc:
+        raise UserError("Missing or invalid export guide",
+                        "Restore Agent.md from the REA package or reinstall REA.", str(exc)) from exc
+    archive.writestr("Agent.md", guide)
+
+
 def write_archive(target, items, report, stop, progress):
     required = sum(entry.file_size if entry is not None else src.stat().st_size for _, src, entry in items)
     space(target.parent, required)
     seen = set()
     with ZipFile(target, "x", allowZip64=True) as archive:
+        check(stop)
+        progress(61, "Adding Agent.md")
+        write_agent_guide(archive)
         for index, (name, src, entry) in enumerate(items):
             check(stop)
             source = Path(src.filename).name + "!/" + entry.filename if entry is not None else src.name
