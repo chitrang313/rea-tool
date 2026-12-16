@@ -49,9 +49,68 @@ jobs:
         run: |
           dist/REA.app/Contents/MacOS/REA --self-test
           hdiutil verify dist/REA.dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: REA-${{ matrix.platform }}
           path: ${{ matrix.file }}
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    name: Publish verified downloads
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: rea-release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: REA-*
+          path: downloads
+          merge-multiple: true
+      - name: Publish the next patch release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s downloads/REA.exe
+          test -s downloads/REA.dmg
+          previous=$(git tag --list --sort=-version:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | sed -n '1p' || true)
+          range="$GITHUB_SHA"
+          if [[ -n "$previous" ]]; then
+            if git merge-base --is-ancestor "$GITHUB_SHA" "$previous"; then
+              echo "Already included in $previous. Skipping duplicate or older run."
+              exit 0
+            fi
+            git merge-base --is-ancestor "$previous" "$GITHUB_SHA"
+            range="$previous..$GITHUB_SHA"
+            version="$previous"
+          else
+            version="v$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          fi
+          patch="${version##*.}"
+          tag="${version%.*}.$((patch + 1))"
+          (cd downloads && sha256sum REA.exe REA.dmg > SHA256SUMS.txt)
+          {
+            echo 'Download **REA.exe** for Windows x64 or **REA.dmg** for Apple silicon Macs.'
+            echo
+            echo 'Both builds passed automated tests and startup checks. These downloads are unsigned and the Mac app is not notarized.'
+            echo
+            echo '### Changes'
+            git log --no-merges --format='- %s (%h)' "$range" | sed 's/ \[skip ci\]//g'
+          } > notes.md
+          gh release create "$tag" downloads/REA.exe downloads/REA.dmg downloads/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "REA $tag" --latest --notes-file notes.md
+          gh release view "$tag" --json assets --jq '.assets[].name' | sort > actual.txt
+          printf '%s\n' REA.dmg REA.exe SHA256SUMS.txt | sort | diff - actual.txt
+          echo "Published [REA $tag]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
