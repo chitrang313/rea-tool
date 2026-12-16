@@ -1,0 +1,15 @@
+/runtime/
+/REA.exe
+/.venv/
+/dist/
+/build/
+*.spec
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Machine-specific portable install scripts
+/Install-to-E.*
+/run-tests.cmd
+/windows/
